@@ -1,0 +1,85 @@
+@page "/products/{Id:int}"
+@using DataEntities
+@using Store.Services
+@inject IConfiguration Configuration
+@inject ProductService ProductService
+@rendermode InteractiveServer
+@attribute [StreamRendering(true)]
+
+<PageTitle>@(product?.Name ?? "Product Details")</PageTitle>
+
+<div class="container py-4">
+    <a class="btn btn-link px-0" href="/products">Back to products</a>
+
+    @if (isLoading)
+    {
+        <div class="d-flex align-items-center" role="status">
+            <div class="spinner-border text-primary" aria-hidden="true"></div>
+            <span class="ms-2">Loading product...</span>
+        </div>
+    }
+    else if (errorMessage is not null)
+    {
+        <p role="alert">@errorMessage</p>
+    }
+    else if (product is null)
+    {
+        <div class="alert alert-info" role="status">
+            <h1 class="h2">Product not found</h1>
+            <p class="mb-0">The product you requested doesn't exist or is no longer available.</p>
+        </div>
+    }
+    else
+    {
+        <article class="row g-4">
+            @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+            {
+                <div class="@(string.IsNullOrWhiteSpace(product.ImageUrl) ? "col-12" : "col-md-6")">
+                    <img class="product-detail-image"
+                         src="@(imagePrefix + product.ImageUrl)"
+                         alt="@(product.Name ?? "Product image")" />
+                </div>
+            }
+            <div class="col-md-6">
+                <h1>@product.Name</h1>
+                <p>@product.Description</p>
+                <p class="fs-4 fw-bold">@product.Price.ToString("C")</p>
+            </div>
+        </article>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Product? product;
+    private string imagePrefix = string.Empty;
+    private string? errorMessage;
+    private bool isLoading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        product = null;
+        errorMessage = null;
+        imagePrefix = Configuration["ImagePrefix"] ?? string.Empty;
+
+        try
+        {
+            product = await ProductService.GetProduct(Id);
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Unable to load this product. Please try again later.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            errorMessage = "The product data could not be read. Please try again later.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

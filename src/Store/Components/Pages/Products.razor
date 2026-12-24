@@ -2,6 +2,8 @@
 @using DataEntities
 @using Store.Services
 @inject IConfiguration Configuration
+@inject ProductService ProductService
+@inject NavigationManager NavigationManager
 @rendermode InteractiveServer
 @attribute [StreamRendering(true)]
 
@@ -11,27 +13,86 @@
 
 <p>Here are some of our amazing outdoor products that you can purchase.</p>
 
-@if (products == null)
+@if (products is null && errorMessage is null)
 {
-    <p><em>Loading...</em></p>
+    <div class="d-flex align-items-center" role="status">
+        <div class="spinner-border text-primary" aria-hidden="true"></div>
+        <span class="ms-2">Loading...</span>
+    </div>
+}
+else if (errorMessage is not null)
+{
+    <p role="alert">@errorMessage</p>
+}
+else if (products!.Count == 0)
+{
+    <p>No products are currently available.</p>
 }
 else
 {
-    <!--Implement Products table here-->
-    <p>Under construction...</p>
-
+    <div class="products-table-container">
+        <table class="products-table">
+            <thead>
+                <tr>
+                    <th scope="col">Image</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in products!)
+                {
+                    <tr @onclick="() => NavigateToProduct(product.Id)">
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(product.ImageUrl))
+                            {
+                                <img class="product-image" src="@(imagePrefix + product.ImageUrl)" alt="@(product.Name ?? "Product image")" />
+                            }
+                        </td>
+                        <td>
+                            <a class="product-name-link"
+                               href="@($"/products/{product.Id}")"
+                               aria-label="View details for @(product.Name ?? "product")"
+                               @onclick:stopPropagation="true">@product.Name</a>
+                        </td>
+                        <td>@product.Description</td>
+                        <td>@product.Price.ToString("C")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }
 
 @code {
     private List<Product>? products;
     private string imagePrefix = string.Empty;
+    private string? errorMessage;
+
+    private void NavigateToProduct(int productId)
+    {
+        NavigationManager.NavigateTo($"/products/{productId}");
+    }
 
     protected override async Task OnInitializedAsync()
     {
         // Simulate asynchronous loading to demonstrate streaming rendering
         await Task.Delay(500);
-        imagePrefix = Configuration["ImagePrefix"]!;
-        products = [];
+        imagePrefix = Configuration["ImagePrefix"] ?? string.Empty;
+
+        try
+        {
+            products = await ProductService.GetProducts();
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Unable to load products. Please try again later.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            errorMessage = "The product data could not be read. Please try again later.";
+        }
     }
 
 }

@@ -14,7 +14,7 @@ Prompt files are markdown files stored in the `.github/prompts` folder of your r
 
 ## Exploring the Test Project
 
-The solution already includes a **TinyShop.Tests** project with MSTest configured. Let's take a look at what's there.
+The solution already includes a **TinyShop.Tests** project with xUnit configured. Let's take a look at what's there.
 
 1. [] In **Solution Explorer**, expand the **TinyShop.Tests** project.
 1. [] Open **ProductTests.cs** to see the existing reference test.
@@ -22,7 +22,7 @@ The solution already includes a **TinyShop.Tests** project with MSTest configure
 
 ## Creating a Unit Test Prompt File
 
-Now let's create a prompt file that helps generate additional unit tests using MSTest.
+Now let's create a prompt file that helps generate additional unit tests using xUnit.
 
 1. [] In **Solution Explorer** we will see the **GitHub** node from the extension to add it easily:
    - Right-Click the **GitHub** node icon/extension in Visual Studio.
@@ -38,16 +38,16 @@ Now let's create a prompt file that helps generate additional unit tests using M
    ```markdown
    ---
    mode: agent
-   description: Generate comprehensive unit tests using MSTest
+   description: Generate comprehensive unit tests using xUnit
    ---
 
    # Unit Test Generator
 
-   Generate unit tests for the selected code using the MSTest framework.
+   Generate unit tests for the selected code using the xUnit framework.
 
    ## Requirements
 
-   - Use MSTest attributes ([TestClass], [TestMethod], [DataRow])
+   - Use xUnit attributes ([Fact], [Theory], [InlineData])
    - Follow the Arrange-Act-Assert pattern
    - Include both positive and negative test cases
    - Test edge cases and boundary conditions
@@ -74,13 +74,13 @@ Now let's use our new prompt file to generate additional unit tests for the Prod
 
 1. [] In Copilot Chat, type `/` to see available prompt files.
 1. [] Select `unit-test` from the list of available prompts.
-1. [] When prompted for input, type: `the Product class in DataEntities, including tests for setting and getting each property, and tests using DataRow for multiple values`
+1. [] When prompted for input, type: `the Product class in DataEntities, including tests for setting and getting each property, and xUnit theories using InlineData for multiple values`
 
    ![Using a prompt file](./images/11-prompt-file.png)
 
 1. [] Review the generated tests. They should include:
-   - Tests for each property (Name, Description, Price, ImageUrl)
-   - Tests using DataRow for parameterized testing
+   - Tests for each property (Id, Name, Description, Price, ImageUrl)
+   - xUnit theories using InlineData for parameterized testing
    - Proper test method naming following the pattern
    - Comments explaining test purposes
 
@@ -89,24 +89,26 @@ Now let's use our new prompt file to generate additional unit tests for the Prod
 The generated tests should look similar to:
 
 ```csharp
-[TestMethod]
-public void Name_SetValue_ReturnsExpectedValue()
+[Theory]
+[InlineData("Test Product")]
+[InlineData("")]
+[InlineData(null)]
+public void Name_SetValue_ReturnsExpectedValue(string? expectedName)
 {
     // Arrange
     var product = new Product();
-    var expectedName = "Test Product";
 
     // Act
     product.Name = expectedName;
 
     // Assert
-    Assert.AreEqual(expectedName, product.Name);
+    Assert.Equal(expectedName, product.Name);
 }
 
-[TestMethod]
-[DataRow(19.99)]
-[DataRow(0)]
-[DataRow(999.99)]
+[Theory]
+[InlineData(19.99)]
+[InlineData(0)]
+[InlineData(999.99)]
 public void Price_SetValue_ReturnsExpectedValue(double price)
 {
     // Arrange
@@ -117,14 +119,15 @@ public void Price_SetValue_ReturnsExpectedValue(double price)
     product.Price = expectedPrice;
 
     // Assert
-    Assert.AreEqual(expectedPrice, product.Price);
+    Assert.Equal(expectedPrice, product.Price);
 }
 
-[TestMethod]
-[DataRow("product1.png")]
-[DataRow("product2.png")]
-[DataRow("")]
-public void ImageUrl_SetValue_ReturnsExpectedValue(string imageUrl)
+[Theory]
+[InlineData("product1.png")]
+[InlineData("product2.png")]
+[InlineData("")]
+[InlineData(null)]
+public void ImageUrl_SetValue_ReturnsExpectedValue(string? imageUrl)
 {
     // Arrange
     var product = new Product();
@@ -133,7 +136,7 @@ public void ImageUrl_SetValue_ReturnsExpectedValue(string imageUrl)
     product.ImageUrl = imageUrl;
 
     // Assert
-    Assert.AreEqual(imageUrl, product.ImageUrl);
+    Assert.Equal(imageUrl, product.ImageUrl);
 }
 ```
 
